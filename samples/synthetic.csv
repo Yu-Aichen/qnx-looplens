@@ -1,0 +1,10 @@
+# looplens-v1
+# source=synthetic
+# period_ns=1000
+# samples=5
+seq,release_ns,wake_ns,finish_ns
+0,10000,10100,10700
+1,11000,11300,12000
+2,12000,12900,13200
+3,13000,13205,14500
+4,14000,14500,14600
