@@ -46,6 +46,23 @@ class ReportTests(unittest.TestCase):
             ("2", "1", "1,000", "1", "Work window expired after start"),
         ])
 
+    def test_triage_sums_all_misses_not_just_top_twenty(self):
+        header = ("# looplens-v1\n# source=synthetic\n# period_ns=1000\n"
+                  "# samples=25\nseq,release_ns,wake_ns,finish_ns\n")
+        body = []
+        for i in range(25):
+            release = i * 1000
+            wake = release + (900 if i % 2 else 1000)
+            body.append(f"{i},{release},{wake},{release+1001}")
+        with tempfile.TemporaryDirectory() as d:
+            cap = Path(d) / "mixed.csv"
+            cap.write_text(header + "\n".join(body) + "\n", encoding="utf-8")
+            html = render_html(cap)
+        self.assertIn("Deadline misses<strong>25</strong>", html)
+        self.assertIn("Started at/after deadline<strong>13</strong>", html)
+        self.assertIn("Started before deadline<strong>12</strong>", html)
+        self.assertIn("Showing 20 of 25 misses", html)
+
     def test_prevents_overwriting_input(self):
         proc = subprocess.run([sys.executable, str(ROOT / "report.py"), str(FIXTURE), str(FIXTURE)],
                               text=True, capture_output=True)

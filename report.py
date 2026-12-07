@@ -17,6 +17,8 @@ def render_html(capture):
             "Declared QNX OS 8 metadata only. Confirm origin with the raw capture and target recording.")
     misses = [(i, start - start_at, end - start) for i, (start_at, start, end) in enumerate(samples)
               if end - start_at > period]
+    before_start = sum(late >= period for _, late, _ in misses)
+    after_start = len(misses) - before_start
     top = sorted(misses, key=lambda row: (-(row[1] + row[2]), row[0]))[:20]
     lines = []
     for i, late, work in top:
@@ -62,13 +64,15 @@ small{{display:block;margin-top:1rem}} code{{overflow-wrap:anywhere}}
 <div class="card">Samples<strong>{summary["samples"]:,}</strong></div>
 <div class="card">Period (ns)<strong>{period:,}</strong></div>
 <div class="card">Deadline misses<strong>{summary["deadline_misses"]:,}</strong></div>
+<div class="card">Started at/after deadline<strong>{before_start:,}</strong></div>
+<div class="card">Started before deadline<strong>{after_start:,}</strong></div>
 <div class="card">Longest miss streak<strong>{summary["consecutive_misses_max"]:,}</strong></div>
 <div class="card">Worst overrun (ns)<strong>{summary["worst_overrun_ns"]:,}</strong></div>
 </div><p>{tick}</p></section>
 <section><h2>Timing distribution (ns)</h2><div class="scroll"><table>
 <thead><tr><th>Metric</th><th>p50</th><th>p95</th><th>p99</th><th>Max</th></tr></thead>
 <tbody>{metrics}</tbody></table></div></section>
-<section><h2>Worst deadline misses</h2><p>Top 20 by overrun; ties shown in sequence order. Blue = start lateness; orange = work wall time; black mark = deadline. All bars use one scale.</p>
+<section><h2>Worst deadline misses</h2><p>Showing {len(top):,} of {len(misses):,} misses by overrun; ties shown in sequence order. Blue = start lateness; orange = work wall time; black mark = deadline. All bars use one scale.</p>
 <div class="scroll"><table><thead><tr><th>Seq</th><th>Late (ns)</th><th>Work (ns)</th><th>Overrun (ns)</th><th>Triage</th></tr></thead><tbody>{rows}</tbody></table></div>
 <small>Work wall time can include preemption and interruption. This report identifies where time elapsed, not root cause.</small></section>
 </main></body></html>"""
