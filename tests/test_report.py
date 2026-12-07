@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,28 @@ class ReportTests(unittest.TestCase):
             p.write_text(FIXTURE.read_text().replace("12900,13200", "12900,13000")
                          .replace("13205,14500", "13205,14000"), encoding="utf-8")
             self.assertIn("No deadline misses", render_html(p))
+
+    def test_deadline_boundary_and_ties(self):
+        fixture = ("# looplens-v1\n# source=synthetic\n# period_ns=1000\n"
+                   "# samples=3\nseq,release_ns,wake_ns,finish_ns\n"
+                   "0,10000,10800,11000\n1,11000,12000,12001\n"
+                   "2,12000,12001,13001\n")
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "boundary.csv"
+            p.write_text(fixture, encoding="utf-8")
+            html = render_html(p)
+        self.assertIn("Deadline misses<strong>2</strong>", html)
+        self.assertIn("Longest miss streak<strong>2</strong>", html)
+        self.assertIn("Worst overrun (ns)<strong>1</strong>", html)
+        details = html.split("<h2>Worst deadline misses</h2>", 1)[1]
+        details = details.split("<tbody>", 1)[1].split("</tbody>", 1)[0]
+        rows = re.findall(r'<tr><th scope="row">(\d+)</th><td>([\d,]+)</td>'
+                          r'<td>([\d,]+)</td>\s*<td>([\d,]+)</td><td>([^<]+)',
+                          details)
+        self.assertEqual([tuple(x.strip() for x in row) for row in rows], [
+            ("1", "1,000", "1", "1", "Deadline reached before work started"),
+            ("2", "1", "1,000", "1", "Work window expired after start"),
+        ])
 
     def test_prevents_overwriting_input(self):
         proc = subprocess.run([sys.executable, str(ROOT / "report.py"), str(FIXTURE), str(FIXTURE)],
