@@ -14,6 +14,8 @@ The sample is synthetic; it intentionally contains two consecutive misses and a 
 
 ## Run the optional QNX probe
 
+The `qnx8-probe` source identifies the bundled probe. Its declared period must be an integer from 1 to 1,000,000 microseconds and its nominal capture must not exceed 120 seconds. Valid declarations are not runtime attestation. The `synthetic` source does not use the probe-specific limits.
+
 You need your own authorized QNX SDP 8 installation and a QNX OS 8 target. From the project's root on the configured host:
 
     qcc -Vgcc_ntox86_64 -std=c11 -O2 -Wall -Wextra -Werror -o looplens_probe probe/looplens_probe.c

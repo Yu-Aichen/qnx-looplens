@@ -37,6 +37,8 @@ def read_capture(path):
         if period == 0 or not 1 <= count <= 100000:
             raise ValueError("period must be positive; samples must be 1..100000")
         if source == "qnx8-probe":
+            if not 1_000 <= period <= 1_000_000_000 or period % 1_000 or period * count > 120_000_000_000:
+                raise ValueError("declared period or duration is outside the bundled QNX probe limits")
             if (meta.get("sysname") != "QNX"
                     or meta.get("release", "").split(".")[0] != "8"
                     or meta.get("clock") != "CLOCK_MONOTONIC"

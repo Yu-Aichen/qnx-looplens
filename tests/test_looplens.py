@@ -63,6 +63,31 @@ class LoopLensTests(unittest.TestCase):
         self.assertEqual(analyze(data)["evidence"], "declared-qnx8-unverified")
         self.assertTrue(analyze(data)["period_below_qnx_tick"])
 
+    def test_probe_parameters_and_synthetic_compatibility(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "capture.csv"
+            limits = [(999,1), (1501,1), (1_000_001_000,1), (1_000_000_000,121)]
+            cases = [(p, n, "qnx8-probe", False) for p, n in limits]
+            cases += [(p, n, "synthetic", True) for p, n in limits]
+            cases += [(1_000,1,"qnx8-probe",True), (1_000_000_000,120,"qnx8-probe",True)]
+            for period, count, source, valid in cases:
+                with self.subTest(period=period, count=count, source=source):
+                    rows = [f"{i},{i*period},{i*period},{i*period}" for i in range(count)]
+                    header = [
+                        "# looplens-v1", f"# source={source}", f"# period_ns={period}",
+                        f"# samples={count}", "# sysname=QNX", "# release=8.0",
+                        "# machine=x86_64", "# clock=CLOCK_MONOTONIC",
+                        "# clock_resolution_ns=1", "# qnx_tick_ns=1000",
+                        "seq,release_ns,wake_ns,finish_ns",
+                    ]
+                    path.write_text("\n".join(header + rows) + "\n", encoding="utf-8")
+                    if valid:
+                        expected = "synthetic" if source == "synthetic" else "declared-qnx8-unverified"
+                        self.assertEqual(analyze(path)["evidence"], expected)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "bundled QNX probe limits"):
+                            analyze(path)
+
     def test_cli(self):
         for opts, expected_rc in [([], 0), (["--fail-on-miss"], 1)]:
             p = subprocess.run([sys.executable, str(ROOT / "looplens.py"), str(FIXTURE), *opts],
