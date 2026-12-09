@@ -32,3 +32,11 @@ Arguments are period (microseconds), sample count, and dummy work iterations. Tr
 QNX OS 8.0.0 in a VirtualBox x86-64 virtual machine, with a 1 ms loop period: 92/200 deadline misses without extra work and 99/200 with the CPU-only workload. These two short runs are not evidence of a workload effect, a real-robot guarantee, or hardware latency. Scheduler and host jitter affect the results. Raw host records, QNX components, generated VMs, and firmware are not distributed here.
 
 MIT license for the project files only. QNX names and separately supplied software remain subject to their owners' terms.
+
+## 18-run matched VirtualBox sweep
+
+To reproduce the 18-run (9,000-sample) QNX OS 8.0.0 x86-64 VirtualBox sweep verification offline on any host with Python 3.10+:
+
+    python -B verify_sweep.py samples/sweep/looplens-sweep-uart.txt
+
+See [SWEEP-RESULTS.md](SWEEP-RESULTS.md) for the full 18-run breakdown (3,181 / 3,183 misses, or 99.94%, occurred before work started; 1,000 dummy iterations added ~2.0–2.3 µs median work wall time). All captures are labeled declared-qnx8-unverified and reflect this local VM bench only, not physical robot hardware bounds.
